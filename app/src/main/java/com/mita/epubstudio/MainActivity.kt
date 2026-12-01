@@ -13,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
+import com.mita.epubstudio.converter.ConverterScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,19 +74,17 @@ fun EpubStudioApp() {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
-                contentAlignment = Alignment.Center
+                    .padding(innerPadding)
             ) {
                 if (selectedTab == 0) {
-                    Text(
-                        text = if (isPersian) "بخش EPUB Reader آماده توسعه است" else "EPUB Reader Section",
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = if (isPersian) "بخش EPUB Reader در مرحله بعد اضافه می‌شود" else "EPUB Reader coming next",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                    }
                 } else {
-                    Text(
-                        text = if (isPersian) "بخش PDF to EPUB Converter آماده توسعه است" else "PDF Converter Section",
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                    ConverterScreen(isPersian = isPersian)
                 }
             }
         }
