@@ -452,4 +452,75 @@ private fun ChaptersAndAudioTab(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                                    IconButton(onClick = { renamingIdx = idx }) {
+                        Icon(Icons.Default.Edit, contentDescription = null)
+                    }
                 }
+            }
+        }
+
+        item {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            Text(
+                text = if (isPersian) "الصاق فایل صوتی (MP3) به صفحه" else "Attach MP3 Audio to Page",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = selectedPageText,
+                    onValueChange = { selectedPageText = it.filter { c -> c.isDigit() } },
+                    label = { Text(if (isPersian) "شماره صفحه (۱ تا $totalPages)" else "Page (1-$totalPages)") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true
+                )
+                Button(onClick = {
+                    val p = selectedPageText.toIntOrNull()?.coerceIn(1, totalPages.coerceAtLeast(1)) ?: 1
+                    onPickAudioForPage(p)
+                }) {
+                    Icon(Icons.Default.AudioFile, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (isPersian) "انتخاب MP3" else "Pick MP3")
+                }
+            }
+        }
+
+        itemsIndexed(audioAttachments.sortedBy { it.pageNumber }) { _, audio ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(10.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (isPersian) "صفحه ${audio.pageNumber}: ${audio.displayName}" else "Page ${audio.pageNumber}: ${audio.displayName}",
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = { onRemoveAudioForPage(audio.pageNumber) }) {
+                        Icon(Icons.Default.Delete, contentDescription = null)
+                    }
+                }
+            }
+        }
+    }
+
+    renamingIdx?.let { idx ->
+        var titleState by remember { mutableStateOf(chapters[idx].title) }
+        AlertDialog(
+            onDismissRequest = { renamingIdx = null },
+            title = { Text(if (isPersian) "تغییر نام فصل" else "Rename Chapter") },
+            text = { OutlinedTextField(value = titleState, onValueChange = { titleState = it }, singleLine = true) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRenameChapter(idx, titleState)
+                    renamingIdx = null
+                }) { Text(if (isPersian) "تایید" else "OK") }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamingIdx = null }) { Text(if (isPersian) "لغو" else "Cancel") }
+            }
+        )
+    }
+}
+
