@@ -452,3 +452,4 @@ private fun ChaptersAndAudioTab(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
+                }
