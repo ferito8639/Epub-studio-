@@ -1,10 +1,8 @@
 package com.mita.epubstudio.converter
 
-import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,8 +35,6 @@ fun ConverterScreen(isPersian: Boolean) {
     var tocNodes by remember { mutableStateOf<List<TocNode>>(emptyList()) }
     var audioAttachments by remember { mutableStateOf<List<PageAudioAttachment>>(emptyList()) }
     var metadata by remember { mutableStateOf(BookMetadata()) }
-
-    // برای انتخاب MP3 جهت یک صفحه خاص
     var pendingAudioPage by remember { mutableIntStateOf(1) }
 
     fun rebuildSuggestedToc(currentChapters: List<ChapterDraft>): List<TocNode> {
@@ -68,13 +64,11 @@ fun ConverterScreen(isPersian: Boolean) {
                     val result = PdfExtractor.extract(context, uri)
                     totalPages = result.totalPages
                     importedBookmarks = result.importedBookmarks
-
                     metadata = metadata.copy(
                         language = result.detectedLanguage,
                         direction = result.detectedDirection
                     )
 
-                    // تقسیم خودکار اولیه به فصل‌ها بر اساس سرفصل‌های سطح ۱
                     val builtChapters = mutableListOf<ChapterDraft>()
                     var currentTitle = if (isPersian) "فصل ۱" else "Chapter 1"
                     val buffer = mutableListOf<ParagraphItem>()
@@ -184,16 +178,11 @@ fun ConverterScreen(isPersian: Boolean) {
 
         ScrollableTabRow(selectedTabIndex = subTab, edgePadding = 8.dp) {
             tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = subTab == index,
-                    onClick = { subTab = index },
-                    text = { Text(title, maxLines = 1) }
-                )
+                Tab(selected = subTab == index, onClick = { subTab = index }, text = { Text(title, maxLines = 1) })
             }
         }
 
         when (subTab) {
-            // تب ۱: انتخاب PDF، زبان/جهت، پیش‌نمایش و ویرایش متن
             0 -> PdfTextTab(
                 isPersian = isPersian,
                 pdfLoaded = pdfLoaded,
@@ -242,7 +231,6 @@ fun ConverterScreen(isPersian: Boolean) {
                 }
             )
 
-            // تب ۲: مدیریت فصل‌ها و الصاق فایل صوتی MP3 به صفحات
             1 -> ChaptersAndAudioTab(
                 isPersian = isPersian,
                 pdfLoaded = pdfLoaded,
@@ -250,9 +238,7 @@ fun ConverterScreen(isPersian: Boolean) {
                 chapters = chapters,
                 audioAttachments = audioAttachments,
                 onRenameChapter = { idx, newTitle ->
-                    chapters = chapters.toMutableList().also {
-                        it[idx] = it[idx].copy(title = newTitle)
-                    }
+                    chapters = chapters.toMutableList().also { it[idx] = it[idx].copy(title = newTitle) }
                 },
                 onPickAudioForPage = { page ->
                     pendingAudioPage = page
@@ -263,7 +249,6 @@ fun ConverterScreen(isPersian: Boolean) {
                 }
             )
 
-            // تب ۳: ویرایشگر کامل فهرست مطالب (TOC Editor)
             2 -> TocEditorTab(
                 isPersian = isPersian,
                 tocNodes = tocNodes,
@@ -273,7 +258,7 @@ fun ConverterScreen(isPersian: Boolean) {
                 onRebuildSuggested = { tocNodes = rebuildSuggestedToc(chapters) },
                 onImportPdfBookmarks = {
                     if (importedBookmarks.isNotEmpty()) {
-                        val imported = importedBookmarks.map { (title, pageNum) ->
+                        tocNodes = importedBookmarks.map { (title, pageNum) ->
                             val targetCh = chapters.firstOrNull { ch ->
                                 ch.paragraphs.any { it.sourcePdfPage >= pageNum }
                             } ?: chapters.firstOrNull()
@@ -285,12 +270,10 @@ fun ConverterScreen(isPersian: Boolean) {
                                 targetParagraphId = targetP?.id
                             )
                         }
-                        tocNodes = imported
                     }
                 }
             )
 
-            // تب ۴: متادیتا، تصویر جلد و ذخیره نهایی EPUB 3
             3 -> ExportTab(
                 isPersian = isPersian,
                 pdfLoaded = pdfLoaded,
@@ -349,9 +332,7 @@ private fun PdfTextTab(
             val flatItems = remember(chapters) {
                 buildList {
                     chapters.forEachIndexed { chIdx, ch ->
-                        ch.paragraphs.forEachIndexed { pIdx, p ->
-                            add(Triple(chIdx, pIdx, p))
-                        }
+                        ch.paragraphs.forEachIndexed { pIdx, p -> add(Triple(chIdx, pIdx, p)) }
                     }
                 }
             }
@@ -404,12 +385,7 @@ private fun PdfTextTab(
             title = { Text(if (isPersian) "ویرایش متن" else "Edit Paragraph") },
             text = {
                 Column {
-                    OutlinedTextField(
-                        value = textState,
-                        onValueChange = { textState = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 3
-                    )
+                    OutlinedTextField(value = textState, onValueChange = { textState = it }, modifier = Modifier.fillMaxWidth(), minLines = 3)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = isHeadingState, onCheckedChange = { isHeadingState = it })
                         Text(if (isPersian) "این خط سرفصل است" else "Mark as Heading")
@@ -423,9 +399,7 @@ private fun PdfTextTab(
                 }) { Text(if (isPersian) "ذخیره" else "Save") }
             },
             dismissButton = {
-                TextButton(onClick = { editingTarget = null }) {
-                    Text(if (isPersian) "لغو" else "Cancel")
-                }
+                TextButton(onClick = { editingTarget = null }) { Text(if (isPersian) "لغو" else "Cancel") }
             }
         )
     }
@@ -457,7 +431,24 @@ private fun ChaptersAndAudioTab(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
+            val chCount = chapters.size
             Text(
-                text = if (isPersian) "فصل‌های کتاب (${chapters.size} فصل)" else "Chapters (${chapters.size})",
+                text = if (isPersian) "فصل‌های کتاب ($chCount فصل)" else "Chapters ($chCount)",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight 
+                fontWeight = FontWeight.Bold
+            )
+        }
+        itemsIndexed(chapters) { idx, ch ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.padding(12.dp).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(ch.title, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = if (isPersian) "${ch.paragraphs.size} پاراگراف" else "${ch.paragraphs.size} items",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
