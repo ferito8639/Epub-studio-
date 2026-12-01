@@ -43,4 +43,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+
+    // استخراج متن، تصاویر و بوکمارک از PDF (کاملاً آفلاین)
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 }
